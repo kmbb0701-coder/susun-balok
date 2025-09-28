@@ -1,0 +1,61 @@
+<!doctype html>
+<h2>Mini Chat AI (Lokal)</h2>
+<div id="messages"></div>
+<div id="inputRow">
+<input id="question" type="text" placeholder="Tanyakan sesuatu..." onkeydown="if(event.key==='Enter') send();">
+<button id="sendBtn" onclick="send()">Kirim</button>
+</div>
+<p style="font-size:12px;color:#666;margin-top:8px">Model lokal: <span id="modelName"></span></p>
+</div>
+
+
+<script>
+async function init() {
+// ambil model name dari server (opsional) — bisa di-hardcode juga
+try {
+const res = await fetch('/'); // pastikan server jalan
+document.getElementById('modelName').textContent = 'Local model';
+} catch(e) {
+document.getElementById('modelName').textContent = 'Server tidak tersedia';
+}
+}
+
+
+function appendMessage(who, text){
+const div = document.createElement('div');
+div.className = 'msg ' + (who==='user' ? 'user' : 'bot');
+div.textContent = (who==='user' ? 'Anda: ' : 'AI: ') + text;
+document.getElementById('messages').appendChild(div);
+document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+}
+
+
+async function send(){
+const q = document.getElementById('question').value.trim();
+if(!q) return;
+appendMessage('user', q);
+document.getElementById('question').value = '';
+document.getElementById('sendBtn').disabled = true;
+
+
+try{
+const r = await fetch('/ask',{
+method:'POST', headers:{'Content-Type':'application/json'},
+body: JSON.stringify({question: q})
+});
+const j = await r.json();
+if(j.answer) appendMessage('bot', j.answer);
+else appendMessage('bot', 'Tidak ada jawaban (error)');
+}catch(e){
+appendMessage('bot', 'Gagal konek ke server: ' + e.message);
+}
+
+
+document.getElementById('sendBtn').disabled = false;
+}
+
+
+init();
+</script>
+</body>
+</html>
